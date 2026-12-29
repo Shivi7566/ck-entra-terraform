@@ -13,7 +13,7 @@ teams = {
       "priya.nair" = { display_name = "Priya Nair", job_title = "HR Manager" }
     }
   }
-    finance = {
+  finance = {
     description = "Finance department"
     members = {
       "neha.gupta" = { display_name = "Neha Gupta", job_title = "Accountant" }

@@ -1,0 +1,51 @@
+name: terraform
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write   # lets the job ask GitHub for an OIDC token
+  contents: read
+
+env:
+  # Entra ID login with OIDC - no secret
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_USE_OIDC: "true"
+  # GitLab state (same settings as gitlab-env.ps1)
+  TF_HTTP_ADDRESS: https://gitlab.com/api/v4/projects/${{ vars.GITLAB_PROJECT_ID }}/terraform/state/entra-test
+  TF_HTTP_LOCK_ADDRESS: https://gitlab.com/api/v4/projects/${{ vars.GITLAB_PROJECT_ID }}/terraform/state/entra-test/lock
+  TF_HTTP_UNLOCK_ADDRESS: https://gitlab.com/api/v4/projects/${{ vars.GITLAB_PROJECT_ID }}/terraform/state/entra-test/lock
+  TF_HTTP_LOCK_METHOD: POST
+  TF_HTTP_UNLOCK_METHOD: DELETE
+  TF_HTTP_RETRY_WAIT_MIN: "5"
+  TF_HTTP_USERNAME: ${{ vars.GITLAB_USERNAME }}
+  TF_HTTP_PASSWORD: ${{ secrets.GITLAB_TOKEN }}
+  # Terraform input
+  TF_VAR_initial_password: ${{ secrets.TF_INITIAL_PASSWORD }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate
+      - run: terraform plan -input=false -lock-timeout=120s
+
+  apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production   # waits for approval
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -input=false
+      - run: terraform apply -input=false -auto-approve -lock-timeout=120s
