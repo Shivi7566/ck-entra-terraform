@@ -11,6 +11,7 @@ teams = {
     description = "HR department"
     members = {
       "priya.nair" = { display_name = "Priya Nair", job_title = "HR Manager" }
+      "kavya.iyer" = { display_name = "Kavya Iyer", job_title = "HR Executive" }
     }
   }
     finance = {
